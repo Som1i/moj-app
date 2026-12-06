@@ -11,6 +11,6 @@ import UserNotifications
         WindowGroup {
             ContentView()
         }
-        .modelContainer(for: [TaskItem.self, WorkSession.self])
+        .modelContainer(for: [TaskItem.self, WorkSession.self, Habit.self])
     }
 }

@@ -14,6 +14,9 @@ struct ContentView: View {
             Tab(L("Zaslužek", "Earnings"), systemImage: "chart.bar.xaxis", value: AppTab.earnings) {
                 EarningsScreen()
             }
+            Tab(L("Navade", "Habits"), systemImage: "hourglass", value: AppTab.habits) {
+                HabitsScreen()
+            }
         }
         .themed()
         .tabBarMinimizeBehavior(.onScrollDown)
@@ -25,10 +28,10 @@ struct ContentView: View {
 }
 
 enum AppTab: Hashable {
-    case calendar, earnings
+    case calendar, earnings, habits
 }
 
 #Preview {
     ContentView()
-        .modelContainer(for: [TaskItem.self, WorkSession.self], inMemory: true)
+        .modelContainer(for: [TaskItem.self, WorkSession.self, Habit.self], inMemory: true)
 }
