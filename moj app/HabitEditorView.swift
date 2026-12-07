@@ -13,6 +13,8 @@ struct HabitEditorView: View {
     @State private var icon: String
     @State private var colorIndex: Int
     @State private var startDate: Date
+    /// Whether the user picked a start date themselves (to backdate a habit).
+    @State private var startDateEdited = false
     @State private var costPerDay: Double?
     @State private var unitsPerDay: Double?
     @State private var unitName: String
@@ -72,7 +74,10 @@ struct HabitEditorView: View {
                 }
 
                 Section {
-                    DatePicker(L("Brez navade od", "Free since"), selection: $startDate, in: ...Date.now)
+                    DatePicker(L("Brez navade od", "Free since"), selection: Binding(
+                        get: { startDate },
+                        set: { startDate = $0; startDateEdited = true }
+                    ), in: ...Date.now)
                 } footer: {
                     Text(L("Če si nehal že prej, nastavi datum in uro, ko si nehal", "If you quit earlier, set the date and time you stopped"))
                 }
@@ -219,7 +224,12 @@ struct HabitEditorView: View {
         target.name = trimmedName
         target.icon = icon
         target.colorIndex = colorIndex
-        target.startDate = min(startDate, .now)
+        // A new habit starts counting when it's saved, unless the user backdated it.
+        if habit == nil && !startDateEdited {
+            target.startDate = .now
+        } else {
+            target.startDate = min(startDate, .now)
+        }
         target.costPerDay = max(costPerDay ?? 0, 0)
         target.unitsPerDay = max(unitsPerDay ?? 0, 0)
         target.unitName = unitName.trimmingCharacters(in: .whitespaces)

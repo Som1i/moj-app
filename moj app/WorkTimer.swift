@@ -115,6 +115,7 @@ struct LiveTimerAccessory: View {
 struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
     @Bindable private var loc = Loc.shared
+    @AppStorage(AppTab.dockKey) private var dockRaw: String = AppTab.defaultDock
     @AppStorage(WorkTimer.rateKey) private var rate: Double = WorkTimer.defaultRate
     @AppStorage(WorkTimer.currencyKey) private var currency: String = WorkTimer.defaultCurrency
 
@@ -137,6 +138,20 @@ struct SettingsView: View {
                                 .foregroundStyle(Theme.textSecondary)
                         }
                     }
+                }
+
+                Section {
+                    ForEach(AppTab.sections) { tab in
+                        Toggle(isOn: dockBinding(for: tab)) {
+                            Label(tab.title, systemImage: tab.icon)
+                        }
+                        .disabled(AppTab.dock(from: dockRaw) == [tab]
+                                  || (!AppTab.dock(from: dockRaw).contains(tab) && AppTab.dock(from: dockRaw).count >= AppTab.maxDock))
+                    }
+                } header: {
+                    Text(L("Zavihki v doku", "Tabs in the dock"))
+                } footer: {
+                    Text(L("Izberi do 4 zavihke. Skriti so še vedno dosegljivi z gumbom + spodaj desno", "Pick up to 4 tabs. Hidden ones are still one tap away from the + button at the bottom right"))
                 }
 
                 Section(L("Jezik", "Language")) {
@@ -186,5 +201,20 @@ struct SettingsView: View {
         }
         .themed()
         .presentationDetents([.medium, .large])
+    }
+
+    private func dockBinding(for tab: AppTab) -> Binding<Bool> {
+        Binding {
+            AppTab.dock(from: dockRaw).contains(tab)
+        } set: { on in
+            var dock = AppTab.dock(from: dockRaw)
+            if on {
+                dock.append(tab)
+            } else if dock.count > 1 {
+                dock.removeAll { $0 == tab }
+            }
+            // Keep the dock in the standard order.
+            dockRaw = AppTab.sections.filter(dock.contains).map(\.rawValue).joined(separator: ",")
+        }
     }
 }

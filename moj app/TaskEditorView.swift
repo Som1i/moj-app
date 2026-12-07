@@ -18,14 +18,15 @@ struct TaskEditorView: View {
     @State private var notificationsDenied = false
     @FocusState private var titleFocused: Bool
 
-    init(task: TaskItem? = nil, defaultDate: Date) {
+    /// - Parameter asReminder: start a new task with a time and a reminder at that time.
+    init(task: TaskItem? = nil, defaultDate: Date, asReminder: Bool = false) {
         self.task = task
         _title = State(initialValue: task?.title ?? "")
         _notes = State(initialValue: task?.notes ?? "")
         _date = State(initialValue: task?.date ?? Self.suggestedTime(on: defaultDate))
-        _hasTime = State(initialValue: task?.hasTime ?? false)
+        _hasTime = State(initialValue: task?.hasTime ?? asReminder)
         _colorIndex = State(initialValue: task?.colorIndex ?? 0)
-        _reminder = State(initialValue: ReminderOption(minutes: task?.reminderMinutes))
+        _reminder = State(initialValue: task == nil && asReminder ? .atStart : ReminderOption(minutes: task?.reminderMinutes))
     }
 
     var body: some View {
