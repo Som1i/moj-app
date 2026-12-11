@@ -11,6 +11,6 @@ import UserNotifications
         WindowGroup {
             ContentView()
         }
-        .modelContainer(for: [TaskItem.self, WorkSession.self, Habit.self, MindSpace.self, MindItem.self])
+        .modelContainer(for: [TaskItem.self, WorkSession.self, Habit.self, MindSpace.self, MindItem.self, Workout.self, WorkoutEntry.self, Routine.self])
     }
 }

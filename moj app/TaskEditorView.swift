@@ -115,24 +115,31 @@ struct TaskEditorView: View {
 
     private var colorPicker: some View {
         HStack {
-            ForEach(TaskPalette.colors.indices, id: \.self) { index in
+            ForEach(TaskPalette.taskIndices, id: \.self) { index in
+                let clear = index == TaskPalette.clearIndex
                 Button {
                     withAnimation(Theme.animation) { colorIndex = index }
                 } label: {
-                    Circle()
-                        .fill(TaskPalette.color(at: index))
-                        .frame(width: 28, height: 28)
-                        .overlay {
-                            if colorIndex == index {
-                                Image(systemName: "checkmark")
-                                    .font(.caption.weight(.semibold))
-                                    .foregroundStyle(.white)
-                            }
+                    Group {
+                        if clear {
+                            // No colour: plain Liquid Glass.
+                            Circle().fill(.clear).glassEffect(.regular, in: .circle)
+                        } else {
+                            Circle().fill(TaskPalette.color(at: index))
                         }
-                        .frame(maxWidth: .infinity)
+                    }
+                    .frame(width: 28, height: 28)
+                    .overlay {
+                        if colorIndex == index {
+                            Image(systemName: "checkmark")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(clear ? Theme.textPrimary : .white)
+                        }
+                    }
+                    .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(L("Barva \(index + 1)", "Color \(index + 1)"))
+                .accessibilityLabel(clear ? L("Brez barve", "No colour") : L("Barva \(index + 1)", "Color \(index + 1)"))
                 .accessibilityAddTraits(colorIndex == index ? .isSelected : [])
             }
         }

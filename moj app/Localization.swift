@@ -27,35 +27,39 @@ final class Loc {
     private static let key = "appLanguage"
 
     var preference: AppLanguage {
-        didSet { UserDefaults.standard.set(preference.rawValue, forKey: Self.key) }
-    }
-
-    private init() {
-        preference = AppLanguage(rawValue: UserDefaults.standard.string(forKey: Self.key) ?? "") ?? .system
+        didSet {
+            UserDefaults.standard.set(preference.rawValue, forKey: Self.key)
+            refresh()
+        }
     }
 
     /// Whether the app is currently showing Slovenian.
-    var isSlovenian: Bool {
-        switch preference {
+    private(set) var isSlovenian = false
+    /// Locale for dates and numbers: the chosen language, keeping the device's region.
+    private(set) var locale = Locale.current
+    private(set) var calendar = Calendar.current
+
+    private init() {
+        preference = AppLanguage(rawValue: UserDefaults.standard.string(forKey: Self.key) ?? "") ?? .system
+        refresh()
+    }
+
+    /// Built once per language change, not on every call: L(), dates and the calendar are read
+    /// thousands of times per frame while scrolling.
+    private func refresh() {
+        let slovenian = switch preference {
         case .sl: true
         case .en: false
         case .system: Locale.preferredLanguages.first?.hasPrefix("sl") ?? false
         }
-    }
-
-    /// Locale for dates and numbers: the chosen language, keeping the device's region.
-    var locale: Locale {
-        let language = isSlovenian ? "sl" : "en"
-        if let region = Locale.current.region?.identifier {
-            return Locale(identifier: "\(language)_\(region)")
-        }
-        return Locale(identifier: language)
-    }
-
-    var calendar: Calendar {
-        var calendar = Calendar.current
-        calendar.locale = locale
-        return calendar
+        let language = slovenian ? "sl" : "en"
+        let newLocale = Locale.current.region.map { Locale(identifier: "\(language)_\($0.identifier)") }
+            ?? Locale(identifier: language)
+        var newCalendar = Calendar.current
+        newCalendar.locale = newLocale
+        isSlovenian = slovenian
+        locale = newLocale
+        calendar = newCalendar
     }
 
     static var locale: Locale { shared.locale }

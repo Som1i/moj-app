@@ -9,20 +9,18 @@ struct FocusScreen: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: Theme.space4) {
-                    header
-                        .padding(.bottom, Theme.space2)
-                    timerCard
-                        .appearEffect(0)
-                    planCard
-                        .appearEffect(1)
-                }
+                ArrangeableStack(tab: .focus, spacing: Theme.space4, sections: [
+                    ArrangeSection("header", L("Naslov", "Title")) { header.padding(.bottom, Theme.space2) },
+                    ArrangeSection("timer", L("Časovnik", "Timer")) { timerCard },
+                    ArrangeSection("plan", L("Načrt krogov", "Round plan")) { planCard },
+                ])
                 .padding(.horizontal, Theme.space4)
                 .padding(.top, Theme.space2)
                 .padding(.bottom, Theme.space8)
             }
             .scrollIndicators(.hidden)
             .background { ScreenBackground() }
+            .arrangeable(.focus)
             .navigationTitle(L("Fokus", "Focus"))
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
@@ -116,7 +114,7 @@ struct FocusScreen: View {
                             .foregroundStyle(Theme.textPrimary)
                             .frame(width: 28, height: 28)
                     }
-                    .buttonStyle(.glass)
+                    .appButton(.secondary, circle: true)
                     .buttonBorderShape(.circle)
                     .controlSize(.large)
                     .disabled(!timer.sessionActive)
@@ -132,13 +130,12 @@ struct FocusScreen: View {
                     } label: {
                         Label(primaryTitle, systemImage: timer.isRunning ? "pause.fill" : "play.fill")
                             .font(.body.weight(.medium))
-                            .foregroundStyle(Theme.onAccent)
+                            .foregroundStyle(Theme.onButton)
                             .frame(maxWidth: .infinity)
                             .frame(height: 28)
                             .contentTransition(.symbolEffect(.replace))
                     }
-                    .buttonStyle(.glassProminent)
-                    .tint(Theme.accent)
+                    .appButton(.primary)
                     .controlSize(.large)
 
                     Button { timer.skip() } label: {
@@ -147,7 +144,7 @@ struct FocusScreen: View {
                             .foregroundStyle(Theme.textPrimary)
                             .frame(width: 28, height: 28)
                     }
-                    .buttonStyle(.glass)
+                    .appButton(.secondary, circle: true)
                     .buttonBorderShape(.circle)
                     .controlSize(.large)
                     .disabled(!timer.sessionActive)

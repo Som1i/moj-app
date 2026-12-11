@@ -140,18 +140,38 @@ enum MindImport {
     }
 }
 
-/// Shows stored image data.
+/// Shows stored image data. Decoded once, off the main thread, as a screen-sized thumbnail,
+/// and kept in a cache, so scrolling never decodes a full photo on the main thread.
 struct MindImage: View {
     let data: Data?
 
+    #if canImport(UIKit)
+    @State private var image: UIImage?
+    private static let cache = NSCache<NSData, UIImage>()
+    #endif
+
     var body: some View {
         #if canImport(UIKit)
-        if let data, let image = UIImage(data: data) {
-            Image(uiImage: image)
-                .resizable()
-                .scaledToFit()
-        } else {
-            placeholder
+        Group {
+            if let image = image ?? data.flatMap({ Self.cache.object(forKey: $0 as NSData) }) {
+                Image(uiImage: image)
+                    .resizable()
+                    .scaledToFit()
+            } else {
+                placeholder
+            }
+        }
+        .task(id: data?.hashValue) {
+            guard let data, image == nil else { return }
+            let key = data as NSData
+            if let cached = Self.cache.object(forKey: key) { image = cached; return }
+            let decoded = await Task.detached(priority: .userInitiated) {
+                UIImage(data: data)?.preparingThumbnail(of: CGSize(width: 900, height: 900))
+            }.value
+            if let decoded {
+                Self.cache.setObject(decoded, forKey: key)
+                image = decoded
+            }
         }
         #else
         placeholder

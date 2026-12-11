@@ -24,33 +24,35 @@ struct EarningsScreen: View {
 
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: Theme.space4) {
-                    header
-                    Picker(L("Obdobje", "Period"), selection: $period.animation(Theme.animation)) {
-                        ForEach(EarningsPeriod.allCases, id: \.self) { Text($0.title).tag($0) }
-                    }
-                    .pickerStyle(.segmented)
-                    .haptic(trigger: period)
-
-                    VStack(alignment: .leading, spacing: Theme.space4) {
-                        totalCard(summary, change: summary.change(from: previous))
-                        statsRow(summary)
-                    }
-                    .appearEffect(0)
-
-                    timerCard
-                        .appearEffect(1)
-
-                    sessionsSection(summary)
-                        .padding(.top, Theme.space4)
-                        .appearEffect(2)
-                }
+                ArrangeableStack(tab: .earnings, spacing: Theme.space4, sections: [
+                    ArrangeSection("header", L("Naslov in obdobje", "Title and period")) {
+                        VStack(alignment: .leading, spacing: Theme.space4) {
+                            header
+                            Picker(L("Obdobje", "Period"), selection: $period.animation(Theme.animation)) {
+                                ForEach(EarningsPeriod.allCases, id: \.self) { Text($0.title).tag($0) }
+                            }
+                            .pickerStyle(.segmented)
+                            .haptic(trigger: period)
+                        }
+                    },
+                    ArrangeSection("total", L("Skupaj in graf", "Total and chart")) {
+                        VStack(alignment: .leading, spacing: Theme.space4) {
+                            totalCard(summary, change: summary.change(from: previous))
+                            statsRow(summary)
+                        }
+                    },
+                    ArrangeSection("timer", L("Merilec dela", "Work timer")) { timerCard },
+                    ArrangeSection("sessions", L("Vnosi", "Entries")) {
+                        sessionsSection(summary).padding(.top, Theme.space4)
+                    },
+                ])
                 .padding(.horizontal, Theme.space4)
                 .padding(.top, Theme.space2)
                 .padding(.bottom, Theme.space8)
             }
             .scrollIndicators(.hidden)
             .background { ScreenBackground() }
+            .arrangeable(.earnings)
             .navigationTitle(L("Zaslužek", "Earnings"))
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
@@ -78,12 +80,11 @@ struct EarningsScreen: View {
         }
         ToolbarItem(placement: .topBarTrailing) {
             Button { editor = .new(defaultDayForNewEntry) } label: {
-                Image(systemName: "plus").foregroundStyle(Theme.onAccent)
+                Image(systemName: "plus").foregroundStyle(Theme.onButton)
             }
             .accessibilityLabel(L("Dodaj vnos", "Add entry"))
-                .buttonStyle(.glassProminent)
-                .tint(Theme.accent)
-                .foregroundStyle(Theme.onAccent)
+                .appButton(.primary)
+                .foregroundStyle(Theme.onButton)
         }
     }
 
@@ -122,7 +123,7 @@ struct EarningsScreen: View {
                 .foregroundStyle(Theme.textPrimary)
                 .frame(width: 24, height: 24)
         }
-        .buttonStyle(.glass)
+        .appButton(.secondary, circle: true)
         .buttonBorderShape(.circle)
         .accessibilityLabel(title)
     }
@@ -224,17 +225,16 @@ struct EarningsScreen: View {
                                 .font(.subheadline.weight(.medium))
                                 .foregroundStyle(Theme.textPrimary)
                         }
-                        .buttonStyle(.glass)
+                        .appButton(.secondary)
                     } else {
                         Button {
                             withAnimation(Theme.animation) { timerStart = Date.now.timeIntervalSince1970 }
                         } label: {
                             Label(L("Začni", "Start"), systemImage: "play.fill")
                                 .font(.subheadline.weight(.medium))
-                                .foregroundStyle(Theme.onAccent)
+                                .foregroundStyle(Theme.onButton)
                         }
-                        .buttonStyle(.glassProminent)
-                        .tint(Theme.accent)
+                        .appButton(.primary)
                     }
                 }
                 .controlSize(.large)

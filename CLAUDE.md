@@ -1,0 +1,3 @@
+-always use prompt improver if needed
+-always use ponytail full for code writing
+-always use unslop for ui design

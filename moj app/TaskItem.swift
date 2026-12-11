@@ -18,6 +18,8 @@ final class TaskItem {
     var reminderMinutes: Int?
     /// Identifier of the scheduled local notification.
     var reminderID: String?
+    /// How long the block is on the day's timetable.
+    var durationMinutes: Int = 60
 
     init(
         title: String,
@@ -39,7 +41,11 @@ final class TaskItem {
         self.reminderID = reminderMinutes == nil ? nil : UUID().uuidString
     }
 
+    /// The task's colour; clear means plain Liquid Glass with no tint.
     var color: Color { TaskPalette.color(at: colorIndex) }
+    var isClear: Bool { colorIndex == TaskPalette.clearIndex }
+    /// For small marks (dots, outlines) that must stay visible even for a clear task.
+    var markColor: Color { isClear ? Theme.textMuted : color }
 
     /// When the reminder should fire, or `nil` if there is none.
     var reminderDate: Date? {
@@ -94,7 +100,17 @@ enum ReminderOption: Hashable, CaseIterable {
 enum TaskPalette {
     static let colors: [Color] = [.blue, .purple, .pink, .orange, .green, .teal]
 
+    /// Tasks only: no colour, just Liquid Glass.
+    static let clearIndex = 6
+    static let taskIndices = Array(colors.indices) + [clearIndex]
+
     static func color(at index: Int) -> Color {
-        colors[((index % colors.count) + colors.count) % colors.count]
+        if index == clearIndex { return .clear }
+        return colors[((index % colors.count) + colors.count) % colors.count]
     }
+}
+
+extension TaskItem {
+    /// A stable string for drag and drop within the app.
+    var dragID: String { "\(createdAt.timeIntervalSinceReferenceDate)" }
 }

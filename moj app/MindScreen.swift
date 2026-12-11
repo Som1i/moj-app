@@ -32,19 +32,21 @@ struct MindScreen: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: Theme.space4) {
-                    header
-                    spaceChips
-                    if visibleItems.isEmpty {
-                        emptyState
-                    } else {
-                        MasonryGrid(items: visibleItems) { item in
-                            Button { openItem = item } label: { MindCard(item: item) }
-                                .buttonStyle(PressableStyle())
-                                .contextMenu { itemMenu(item) }
+                ArrangeableStack(tab: .mind, spacing: Theme.space4, sections: [
+                    ArrangeSection("header", L("Iskanje", "Search")) { header },
+                    ArrangeSection("spaces", L("Prostori", "Spaces")) { spaceChips },
+                    ArrangeSection("items", L("Shranjeno", "Saved")) {
+                        if visibleItems.isEmpty {
+                            emptyState
+                        } else {
+                            MasonryGrid(items: visibleItems) { item in
+                                Button { openItem = item } label: { MindCard(item: item) }
+                                    .buttonStyle(PressableStyle())
+                                    .contextMenu { itemMenu(item) }
+                            }
                         }
-                    }
-                }
+                    },
+                ])
                 .padding(.horizontal, Theme.space4)
                 .padding(.top, Theme.space2)
                 .padding(.bottom, Theme.space8)
@@ -53,6 +55,7 @@ struct MindScreen: View {
             .scrollIndicators(.hidden)
             .scrollDismissesKeyboard(.immediately)
             .background { ScreenBackground() }
+            .arrangeable(.mind)
             .navigationTitle("Mind")
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
@@ -96,12 +99,11 @@ struct MindScreen: View {
                 Divider()
                 Button(L("Nov prostor", "New space"), systemImage: "square.stack.badge.plus") { spaceEditor = .new }
             } label: {
-                Image(systemName: "plus").foregroundStyle(Theme.onAccent)
+                Image(systemName: "plus").foregroundStyle(Theme.onButton)
             }
             .accessibilityLabel(L("Dodaj", "Add"))
             .menuStyle(.button)
-            .buttonStyle(.glassProminent)
-            .tint(Theme.accent)
+            .appButton(.primary)
         }
     }
 
@@ -224,16 +226,15 @@ struct MindScreen: View {
                     Button { showingPhotoPicker = true } label: {
                         Label(L("Posnetki", "Screenshots"), systemImage: "photo.on.rectangle")
                             .font(.subheadline.weight(.medium))
-                            .foregroundStyle(Theme.onAccent)
+                            .foregroundStyle(Theme.onButton)
                     }
-                    .buttonStyle(.glassProminent)
-                    .tint(Theme.accent)
+                    .appButton(.primary)
                     Button { showingLinkSheet = true } label: {
                         Label(L("Povezava", "Link"), systemImage: "link")
                             .font(.subheadline.weight(.medium))
                             .foregroundStyle(Theme.textPrimary)
                     }
-                    .buttonStyle(.glass)
+                    .appButton(.secondary)
                 }
                 .padding(.top, Theme.space1)
             }

@@ -14,23 +14,24 @@ struct HabitsScreen: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: Theme.space4) {
-                    header
-                        .padding(.bottom, Theme.space2)
-
-                    if habits.isEmpty {
-                        emptyState
-                            .appearEffect(0)
-                    } else {
-                        ForEach(Array(habits.enumerated()), id: \.element.persistentModelID) { index, habit in
-                            HabitCard(habit: habit, currency: currency,
-                                      onEdit: { editor = .edit(habit) },
-                                      onReset: { habitToReset = habit })
-                                .appearEffect(index)
-                                .transition(.opacity)
+                ArrangeableStack(tab: .habits, spacing: Theme.space4, sections: [
+                    ArrangeSection("header", L("Povzetek", "Summary")) { header.padding(.bottom, Theme.space2) },
+                    ArrangeSection("habits", L("Navade", "Habits")) {
+                        VStack(alignment: .leading, spacing: Theme.space4) {
+                            if habits.isEmpty {
+                                emptyState
+                            } else {
+                                ForEach(Array(habits.enumerated()), id: \.element.persistentModelID) { index, habit in
+                                    HabitCard(habit: habit, currency: currency,
+                                              onEdit: { editor = .edit(habit) },
+                                              onReset: { habitToReset = habit })
+                                        .appearEffect(index)
+                                        .transition(.opacity)
+                                }
+                            }
                         }
-                    }
-                }
+                    },
+                ])
                 .padding(.horizontal, Theme.space4)
                 .padding(.top, Theme.space2)
                 .padding(.bottom, Theme.space8)
@@ -38,6 +39,7 @@ struct HabitsScreen: View {
             }
             .scrollIndicators(.hidden)
             .background { ScreenBackground() }
+            .arrangeable(.habits)
             .navigationTitle(L("Navade", "Habits"))
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
@@ -84,12 +86,11 @@ struct HabitsScreen: View {
                 Divider()
                 Button(L("Lastna navada", "Custom habit"), systemImage: "pencil") { editor = .new(nil) }
             } label: {
-                Image(systemName: "plus").foregroundStyle(Theme.onAccent)
+                Image(systemName: "plus").foregroundStyle(Theme.onButton)
             }
             .accessibilityLabel(L("Dodaj navado", "Add habit"))
             .menuStyle(.button)
-            .buttonStyle(.glassProminent)
-            .tint(Theme.accent)
+            .appButton(.primary)
         }
     }
 

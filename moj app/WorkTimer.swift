@@ -123,21 +123,11 @@ struct SettingsView: View {
         NavigationStack {
             Form {
                 Section {
-                    NavigationLink {
-                        AppearanceView()
-                    } label: {
-                        Label {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(L("Videz", "Appearance"))
-                                Text(L("Barva, tema, pisava, graf, gibanje", "Color, theme, font, chart, motion"))
-                                    .font(.footnote)
-                                    .foregroundStyle(Theme.textSecondary)
-                            }
-                        } icon: {
-                            Image(systemName: "paintpalette")
-                                .foregroundStyle(Theme.textSecondary)
-                        }
-                    }
+                    Label(L("Videz in gibanje urejaš z gumbom Prilagodi zgoraj desno na vsakem tabu",
+                            "Change looks and motion with the Customize button at the top right of each tab"),
+                          systemImage: "slider.horizontal.below.square.and.square.filled")
+                        .font(.footnote)
+                        .foregroundStyle(Theme.textSecondary)
                 }
 
                 Section {
@@ -151,7 +141,7 @@ struct SettingsView: View {
                 } header: {
                     Text(L("Zavihki v doku", "Tabs in the dock"))
                 } footer: {
-                    Text(L("Izberi do 4 zavihke. Skriti so še vedno dosegljivi z gumbom + spodaj desno", "Pick up to 4 tabs. Hidden ones are still one tap away from the + button at the bottom right"))
+                    Text(L("Izberi do 4 zavihke. Ostali so dosegljivi z gumbom + spodaj desno", "Pick up to 4 tabs. The rest are one tap away from the + button at the bottom right"))
                 }
 
                 Section(L("Jezik", "Language")) {

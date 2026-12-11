@@ -6,6 +6,7 @@ enum QuickAction: Hashable {
     case workEntry, toggleWork
     case toggleFocus
     case habit
+    case workout
     case screenshots, link, space
     case open(AppTab)
 }
@@ -24,7 +25,14 @@ struct QuickAddSheet: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: Theme.space5) {
-                    LazyVGrid(columns: columns, spacing: Theme.space3) {
+                    if !hiddenTabs.isEmpty {
+                        group(L("Odpri", "Open")) {
+                            ForEach(hiddenTabs) { tab in
+                                tile(tab.title, tab.icon, .open(tab))
+                            }
+                        }
+                    }
+                    group(L("Dodaj", "Add")) {
                         tile(L("Opravilo", "Task"), "checklist", .task)
                         tile(L("Opomnik", "Reminder"), "bell", .reminder)
                         tile(focus.isRunning ? L("Pavza fokusa", "Pause focus") : L("Začni fokus", "Start focus"),
@@ -35,16 +43,10 @@ struct QuickAddSheet: View {
                              workTimerStart > 0 ? "stop.circle" : "play.circle", .toggleWork,
                              active: workTimerStart > 0)
                         tile(L("Nova navada", "New habit"), "hourglass", .habit)
+                        tile(L("Začni trening", "Start workout"), "dumbbell", .workout)
                         tile(L("Posnetki", "Screenshots"), "photo.on.rectangle", .screenshots)
                         tile(L("Povezava", "Link"), "link", .link)
                         tile(L("Prostor v Mind", "Mind space"), "square.stack", .space)
-                    }
-                    if !hiddenTabs.isEmpty {
-                        group(L("Odpri", "Open")) {
-                            ForEach(hiddenTabs) { tab in
-                                tile(tab.title, tab.icon, .open(tab))
-                            }
-                        }
                     }
                 }
                 .padding(.top, Theme.space2)

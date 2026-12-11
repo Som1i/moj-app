@@ -10,9 +10,22 @@ import UIKit
 
 enum Theme {
     // Graphite neutral ramp.
-    static let base = Color(hex: 0xFAFAFA, dark: 0x141415)
-    static let card = Color(hex: 0xFFFFFF, dark: 0x19191B)
-    static let raised = Color(hex: 0xF4F4F5, dark: 0x232325)
+    // Deep forest-graphite, after the reference: green-black at night, pale sage by day.
+    /// Green-black under the default green glow; neutral graphite once you pick your own colours,
+    /// so no green shows through.
+    static var base: Color { Appearance.shared.glowColor == nil ? greenBase : neutralBase }
+    static let greenBase = Color(hex: 0xEEF2EF, dark: 0x111815)
+    static let neutralBase = Color(hex: 0xF2F2F3, dark: 0x121214)
+    static let card = Color(hex: 0xFFFFFF, dark: 0x1A2420)
+    static let raised = Color(hex: 0xE4EAE6, dark: 0x24302B)
+    /// The soft green light at the top of every screen.
+    static var glow: Color { Appearance.shared.glowColor ?? defaultGlow }
+    static let defaultGlow = Color(hex: 0xA9C6B5, dark: 0x5B8A72)
+    /// The second light, from the lower right, when two colours are on.
+    static var glow2: Color { Appearance.shared.glowColor2 ?? Color(hex: 0xB7C3E8, dark: 0x5468A8) }
+    /// The light rim on glass edges.
+    static let rim = LinearGradient(colors: [Color.white.opacity(0.28), Color.white.opacity(0.04), Color.white.opacity(0.10)],
+                                    startPoint: .topLeading, endPoint: .bottomTrailing)
     static let hairline = Color.primary.opacity(0.08)
 
     // Three text roles.
@@ -25,16 +38,16 @@ enum Theme {
     static let negative = Color(hex: 0xDC2626, dark: 0xE5484D)
 
     /// The single accent: primary action, the selection and the one key figure.
-    static var accent: Color { Appearance.shared.accent }
+    static var accent: Color { Appearance.shared.currentAccent }
     static var onAccent: Color { accent.readableForeground }
 
     /// Card radius from the user's setting; controls and rows derive from it.
-    static var cardRadius: CGFloat { CGFloat(Appearance.shared.cornerRadius) }
+    static var cardRadius: CGFloat { CGFloat(Appearance.shared.currentRadius) }
     static var rowRadius: CGFloat { max(cardRadius - 4, 8) }
 
     /// One easing curve everywhere, or none when motion is off.
     static var animation: Animation? { Appearance.shared.animation }
-    static var quick: Animation? { Appearance.shared.motion == .off ? nil : .timingCurve(0.22, 1, 0.36, 1, duration: 0.16) }
+    static var quick: Animation? { Appearance.shared.quick }
 
     // 4-point spacing scale.
     static let space1: CGFloat = 4
@@ -72,7 +85,7 @@ extension Color {
 extension Font {
     /// Figures in the interface font with tabular digits.
     static func figure(_ size: CGFloat, weight: Font.Weight = .medium) -> Font {
-        .system(size: size, weight: weight, design: Appearance.shared.font.design).monospacedDigit()
+        .system(size: size, weight: weight, design: Appearance.shared.currentFont.design).monospacedDigit()
     }
 
     /// The signature: times, amounts in lists and counts, set like a timesheet stamp.
@@ -123,9 +136,11 @@ private struct Surface: ViewModifier {
 
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-        switch Appearance.shared.surface {
+        switch Appearance.shared.currentSurface {
         case .glass:
-            content.glassEffect(.regular, in: shape)
+            content
+                .glassEffect(.regular, in: shape)
+                .overlay(shape.strokeBorder(Theme.rim, lineWidth: 1).allowsHitTesting(false))
         case .solid:
             content
                 .background(Theme.card, in: shape)
@@ -134,20 +149,32 @@ private struct Surface: ViewModifier {
     }
 }
 
-/// The page canvas. "Ambient" lets the accent light the bottom of the screen
-/// softly, so the glass cards have something to refract; it never moves.
+/// The page canvas: a deep green-black field lit softly from the top, like the reference.
+/// "Plain" drops the light and leaves the flat base.
 struct ScreenBackground: View {
     var body: some View {
         ZStack {
             Theme.base
-            if Appearance.shared.background == .ambient {
+            if Appearance.shared.currentBackground == .ambient {
                 GeometryReader { proxy in
                     let w = proxy.size.width, h = proxy.size.height
+                    let k = Appearance.shared.glowIntensity
                     ZStack {
-                        RadialGradient(colors: [Theme.accent.opacity(0.32), .clear],
-                                       center: UnitPoint(x: 0.3, y: 1.0), startRadius: 0, endRadius: h * 0.75)
-                        RadialGradient(colors: [Theme.accent.opacity(0.12), .clear],
-                                       center: UnitPoint(x: 1.0, y: 0.0), startRadius: 0, endRadius: w * 0.9)
+                        // Top glow, a little left of centre.
+                        RadialGradient(colors: [Theme.glow.opacity(min(0.75 * k, 1)), Theme.glow.opacity(min(0.18 * k, 1)), .clear],
+                                       center: UnitPoint(x: 0.42, y: 0.02), startRadius: 0, endRadius: max(w, h) * 0.62)
+                        if Appearance.shared.twoGlows {
+                            // A second light rising from the lower right.
+                            RadialGradient(colors: [Theme.glow2.opacity(min(0.55 * k, 1)), Theme.glow2.opacity(min(0.12 * k, 1)), .clear],
+                                           center: UnitPoint(x: 0.95, y: 0.8), startRadius: 0, endRadius: max(w, h) * 0.55)
+                        } else {
+                            // A cooler wash down the right edge.
+                            RadialGradient(colors: [Theme.glow.opacity(min(0.22 * k, 1)), .clear],
+                                           center: UnitPoint(x: 1.05, y: 0.55), startRadius: 0, endRadius: w * 0.9)
+                        }
+                        // The bottom sinks into black.
+                        LinearGradient(colors: [.clear, Color.black.opacity(0.35)],
+                                       startPoint: UnitPoint(x: 0.5, y: 0.55), endPoint: .bottom)
                     }
                 }
             }
@@ -165,7 +192,8 @@ extension View {
         self
             .tint(Theme.accent)
             .environment(\.locale, Loc.shared.locale)
-            .fontDesign(Appearance.shared.font.design)
+            .fontDesign(Appearance.shared.currentFont.design)
+            .dynamicTypeSize(Appearance.shared.currentTextSize.dynamicType)
             .preferredColorScheme(Appearance.shared.themeMode.colorScheme)
     }
 }
@@ -178,13 +206,16 @@ struct AppearEffect: ViewModifier {
     @State private var shown = false
 
     func body(content: Content) -> some View {
+        let style = Appearance.shared.entrance
+        let hidden = !shown && style != .none
         content
-            .opacity(shown ? 1 : 0)
-            .offset(y: shown ? 0 : 8)
+            .opacity(hidden ? 0 : 1)
+            .offset(y: hidden && style == .rise ? 16 : 0)
+            .scaleEffect(hidden && style == .scale ? 0.94 : 1)
             .onAppear {
                 guard !shown else { return }
-                if let animation = Theme.animation {
-                    withAnimation(animation.delay(Double(min(index, 5)) * 0.05)) { shown = true }
+                if let animation = Theme.animation, style != .none {
+                    withAnimation(animation.delay(Double(min(index, 6)) * Appearance.shared.entranceStagger)) { shown = true }
                 } else {
                     shown = true
                 }
@@ -205,7 +236,7 @@ extension View {
 struct PressableStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .scaleEffect(configuration.isPressed ? 0.98 : 1)
+            .scaleEffect(configuration.isPressed ? 1 - Appearance.shared.pressDepth : 1)
             .animation(Theme.quick, value: configuration.isPressed)
     }
 }

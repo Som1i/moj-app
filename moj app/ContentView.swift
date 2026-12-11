@@ -10,7 +10,7 @@ struct ContentView: View {
     @AppStorage(WorkTimer.startKey) private var timerStart: Double = 0
     @AppStorage(AppTab.dockKey) private var dockRaw: String = AppTab.defaultDock
 
-    @State private var selectedTab: AppTab = .calendar
+    @State private var selectedTab: AppTab = .home
     @State private var showingQuickAdd = false
     @State private var pendingAction: QuickAction?
     @State private var route: QuickRoute?
@@ -19,29 +19,53 @@ struct ContentView: View {
 
     private var dock: [AppTab] { AppTab.dock(from: dockRaw) }
 
+    init() {
+        // Once, before the tab bar is built: start from the new default dock (Home, Calendar, Tasks).
+        // Doing it later lets the tab bar select a tab that is still hidden, which crashes UIKit.
+        let defaults = UserDefaults.standard
+        if !defaults.bool(forKey: "dock.homeMigrated") {
+            defaults.set(AppTab.defaultDock, forKey: AppTab.dockKey)
+            defaults.set(true, forKey: "dock.homeMigrated")
+        }
+        let dock = AppTab.dock(from: defaults.string(forKey: AppTab.dockKey) ?? AppTab.defaultDock)
+        _selectedTab = State(initialValue: dock.first ?? .calendar)
+    }
+
     var body: some View {
         TabView(selection: tabSelection) {
+            Tab(AppTab.home.title, systemImage: AppTab.home.icon, value: AppTab.home) {
+                HomeScreen(open: { select($0) }).tabStyled(.home)
+            }
+            .hidden(!dock.contains(.home))
             Tab(AppTab.calendar.title, systemImage: AppTab.calendar.icon, value: AppTab.calendar) {
-                CalendarScreen()
+                CalendarScreen().tabStyled(.calendar)
             }
             .hidden(!dock.contains(.calendar))
+            Tab(AppTab.tasks.title, systemImage: AppTab.tasks.icon, value: AppTab.tasks) {
+                TasksScreen().tabStyled(.tasks)
+            }
+            .hidden(!dock.contains(.tasks))
             Tab(AppTab.earnings.title, systemImage: AppTab.earnings.icon, value: AppTab.earnings) {
-                EarningsScreen()
+                EarningsScreen().tabStyled(.earnings)
             }
             .hidden(!dock.contains(.earnings))
             Tab(AppTab.focus.title, systemImage: AppTab.focus.icon, value: AppTab.focus) {
-                FocusScreen()
+                FocusScreen().tabStyled(.focus)
             }
             .hidden(!dock.contains(.focus))
             Tab(AppTab.habits.title, systemImage: AppTab.habits.icon, value: AppTab.habits) {
-                HabitsScreen()
+                HabitsScreen().tabStyled(.habits)
             }
             .hidden(!dock.contains(.habits))
             Tab(AppTab.mind.title, systemImage: AppTab.mind.icon, value: AppTab.mind) {
-                MindScreen()
+                MindScreen().tabStyled(.mind)
             }
             .hidden(!dock.contains(.mind))
-            // The separate + circle next to the tabs.
+            Tab(AppTab.training.title, systemImage: AppTab.training.icon, value: AppTab.training) {
+                TrainingScreen().tabStyled(.training)
+            }
+            .hidden(!dock.contains(.training))
+            // The separate + circle next to the tabs; it also opens every tab that isn't in the dock.
             Tab(L("Dodaj", "Add"), systemImage: "plus", value: AppTab.add, role: .prominent) {
                 Color.clear
             }
@@ -64,9 +88,10 @@ struct ContentView: View {
             case .reminder: TaskEditorView(defaultDate: .now, asReminder: true)
             case .workEntry: SessionEditorView()
             case .habit: HabitEditorView(preset: nil)
+            case .workout(let workout): WorkoutView(workout: workout)
             case .link: MindLinkSheet(defaultSpace: nil)
             case .space: MindSpaceEditor(space: nil) { _ in }
-            case .section(let tab): tab.screen.themed()
+            case .section(let tab): tab.screen.tabStyled(tab).themed()
             }
         }
         .photosPicker(isPresented: $showingPhotoPicker, selection: $pickedPhotos, maxSelectionCount: 20, matching: .images)
@@ -78,8 +103,21 @@ struct ContentView: View {
                 select(.mind)
             }
         }
+        // Theme values (accent, cards, buttons) follow the tab on screen.
+        .onChange(of: selectedTab, initial: true) { _, tab in
+            let appearance = Appearance.shared
+            // Only tabs with their own look need it; setting it otherwise redraws every tab at once.
+            let styled = appearance.tabStyles[tab.rawValue] == nil ? nil : tab.rawValue
+            if appearance.activeTab != styled { appearance.activeTab = styled }
+            if appearance.arranging { appearance.arranging = false }
+        }
         .onChange(of: dockRaw) { keepSelectionVisible() }
-        .onAppear { keepSelectionVisible() }
+        .onAppear {
+            keepSelectionVisible()
+        }
+        #if DEBUG
+        .task { DemoData.seedIfNeeded(in: modelContext) }
+        #endif
         // Keep the focus timer in step with the clock on every tab, so phase
         // changes, notifications and the Live Activity stay current.
         .task {
@@ -102,7 +140,7 @@ struct ContentView: View {
     /// Tapping + opens the quick-add sheet instead of switching tabs.
     private var tabSelection: Binding<AppTab> {
         Binding {
-            selectedTab
+            dock.contains(selectedTab) ? selectedTab : (dock.first ?? .calendar)
         } set: { tab in
             if tab == .add {
                 showingQuickAdd = true
@@ -153,6 +191,10 @@ struct ContentView: View {
             }
             select(.focus)
         case .habit: route = .habit
+        case .workout:
+            let workout = Workout()
+            modelContext.insert(workout)
+            route = .workout(workout)
         case .screenshots: showingPhotoPicker = true
         case .link: route = .link
         case .space: route = .space
@@ -164,6 +206,7 @@ struct ContentView: View {
 /// What the + button opens after its sheet closes.
 private enum QuickRoute: Identifiable {
     case task, reminder, workEntry, habit, link, space
+    case workout(Workout)
     case section(AppTab)
 
     var id: String {
@@ -174,6 +217,7 @@ private enum QuickRoute: Identifiable {
         case .habit: "habit"
         case .link: "link"
         case .space: "space"
+        case .workout: "workout"
         case .section(let tab): "section-\(tab.rawValue)"
         }
     }
@@ -181,14 +225,14 @@ private enum QuickRoute: Identifiable {
 
 /// The app's sections. `add` is the + circle, not a real section.
 enum AppTab: String, Hashable, Identifiable {
-    case calendar, earnings, focus, habits, mind, add
+    case home, calendar, tasks, earnings, focus, habits, mind, training, add
 
     var id: String { rawValue }
 
     /// The sections that can go in the dock, in their standard order.
-    static let sections: [AppTab] = [.calendar, .earnings, .focus, .habits, .mind]
+    static let sections: [AppTab] = [.home, .calendar, .tasks, .earnings, .focus, .habits, .mind, .training]
     static let dockKey = "dockTabs"
-    static let defaultDock = "calendar,earnings,focus,mind"
+    static let defaultDock = "home,calendar,tasks"
     /// iPhone shows at most five items in the tab bar; one is the + circle.
     static let maxDock = 4
 
@@ -199,22 +243,28 @@ enum AppTab: String, Hashable, Identifiable {
 
     var title: String {
         switch self {
+        case .home: L("Domov", "Home")
         case .calendar: L("Koledar", "Calendar")
+        case .tasks: L("Opomniki", "Reminders")
         case .earnings: L("Zaslužek", "Earnings")
         case .focus: L("Fokus", "Focus")
         case .habits: L("Navade", "Habits")
         case .mind: "Mind"
+        case .training: L("Trening", "Training")
         case .add: L("Dodaj", "Add")
         }
     }
 
     var icon: String {
         switch self {
+        case .home: "house"
         case .calendar: "calendar"
+        case .tasks: "checklist"
         case .earnings: "chart.bar.xaxis"
         case .focus: "timer"
         case .habits: "hourglass"
         case .mind: "brain"
+        case .training: "dumbbell"
         case .add: "plus"
         }
     }
@@ -222,11 +272,14 @@ enum AppTab: String, Hashable, Identifiable {
     /// The section's screen, for opening a hidden section as a sheet.
     @ViewBuilder var screen: some View {
         switch self {
+        case .home: HomeScreen(open: { _ in })
         case .calendar: CalendarScreen()
+        case .tasks: TasksScreen()
         case .earnings: EarningsScreen()
         case .focus: FocusScreen()
         case .habits: HabitsScreen()
         case .mind: MindScreen()
+        case .training: TrainingScreen()
         case .add: EmptyView()
         }
     }
@@ -234,5 +287,5 @@ enum AppTab: String, Hashable, Identifiable {
 
 #Preview {
     ContentView()
-        .modelContainer(for: [TaskItem.self, WorkSession.self, Habit.self, MindSpace.self, MindItem.self], inMemory: true)
+        .modelContainer(for: [TaskItem.self, WorkSession.self, Habit.self, MindSpace.self, MindItem.self, Workout.self, WorkoutEntry.self, Routine.self], inMemory: true)
 }
